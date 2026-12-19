@@ -1,0 +1,29 @@
+stages:
+  anomaly_detection:
+    cmd: python src/anomaly_detection.py
+    deps:
+      - src/anomaly_detection.py
+      - data/raw
+    params:
+      - anomaly_detection
+    outs:
+      - data/processed/all_clusters_final_ranked_buildings.csv
+      - data/processed/all_clusters_qgis.geojson
+      - models/insar_multi_cluster_model.joblib
+    plots:
+      - reports/figures/03_pca_separation.png
+      - reports/figures/04_spatial_risk_maps.png
+
+  ts_forecasting:
+    cmd: python src/ts_forecasting.py
+    deps:
+      - src/ts_forecasting.py
+      - data/raw
+      - data/processed/all_clusters_final_ranked_buildings.csv
+    params:
+      - ts_forecasting
+    outs:
+      - data/processed/all_clusters_master_report.csv
+      - data/processed/all_clusters_qgis_with_forecast.geojson
+    plots:
+      - reports/figures/06_multi_cluster_2021_forecasts.png

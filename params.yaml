@@ -1,0 +1,25 @@
+data:
+  raw_dir: "data/raw"
+  processed_dir: "data/processed"
+  models_dir: "models"
+  figures_dir: "reports/figures"
+
+anomaly_detection:
+  contamination: 0.25
+  n_estimators: 300
+  random_state: 42
+  iforest_weight: 0.60
+  lof_weight: 0.40
+  cusum_base_frac: 0.40
+  cusum_k_sig: 0.50
+  cusum_h_sig: 4.50
+  direct_hit_max_dist_m: 15.0
+  subsidence_vel_cutoff: -5.0
+  severe_vel_cutoff: -9.0
+
+ts_forecasting:
+  train_split_ratio: 0.86
+  forecast_periods_12d: 30
+  ridge_alpha: 1.0
+  spline_alpha: 2.0
+  active_drop_12m_cutoff: -5.0
