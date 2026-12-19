@@ -17,6 +17,21 @@ jobs:
       - name: Checkout InSAR-Subsidence-ML
         uses: actions/checkout@v4
 
+      - name: Checkout MaramZamel123/geoSentry (Latest Data)
+        uses: actions/checkout@v4
+        with:
+          repository: MaramZamel123/geoSentry
+          path: temp_geosentry
+          sparse-checkout: data/processed
+
+      - name: Copy latest cluster CSVs into data/raw
+        run: |
+          mkdir -p data/raw
+          find temp_geosentry/data/processed -type f -name "building_features_*.csv" -exec cp {} data/raw/ \;
+          find temp_geosentry/data/processed -type f -name "building_timeseries_*.csv" -exec cp {} data/raw/ \;
+          rm -rf temp_geosentry
+          ls -lh data/raw/
+
       - name: Set up Python 3.12
         uses: actions/setup-python@v5
         with:
@@ -26,17 +41,6 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-
-      - name: Fetch latest CSVs from nested folders in MaramZamel123/geoSentry
-        run: |
-          BASE="https:/"
-          REPO="/https://github.com"
-          git clone --depth 1 "${BASE}${REPO}" temp_geosentry
-          mkdir -p data/raw
-          find temp_geosentry/data/processed -type f -name "building_features_*.csv" -exec cp {} data/raw/ \;
-          find temp_geosentry/data/processed -type f -name "building_timeseries_*.csv" -exec cp {} data/raw/ \;
-          rm -rf temp_geosentry
-          ls -lh data/raw/
 
       - name: Run Automated Anomaly Detection & Forecasting Pipeline
         run: |
