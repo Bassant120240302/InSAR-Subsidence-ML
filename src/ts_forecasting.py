@@ -17,7 +17,7 @@ from statsmodels.tsa.holtwinters import ExponentialSmoothing
 
 warnings.filterwarnings("ignore")
 
-PLOT_DIR = "output_plots"
+PLOT_DIR = "reports/figures"
 os.makedirs(PLOT_DIR, exist_ok=True)
 
 
@@ -54,12 +54,12 @@ def find_optimal_knot(t_sub, y_sub):
 
 def main():
     # 1. Load anomaly rankings & auto-discover all cluster time series
-    ranked_path = "all_clusters_final_ranked_buildings.csv"
+    ranked_path = "data/processed/all_clusters_final_ranked_buildings.csv" if os.path.exists("data/processed/all_clusters_final_ranked_buildings.csv") else "all_clusters_final_ranked_buildings.csv"
     if not os.path.exists(ranked_path):
         raise FileNotFoundError(f"'{ranked_path}' not found. Run multi_cluster_anomely.py first.")
 
     ranked_df = pd.read_csv(ranked_path)
-    ts_files = sorted(glob.glob("building_timeseries_*.csv"))
+    ts_files = sorted((glob.glob("data/raw/building_timeseries_*.csv") or glob.glob("building_timeseries_*.csv")))
     if not ts_files:
         raise FileNotFoundError("No building_timeseries_*.csv files found in current directory.")
 
@@ -237,7 +237,7 @@ def main():
     print("\n--- 2021 ENGINEERING STATUS BREAKDOWN BY CLUSTER ---")
     print(pd.crosstab(master_df["cluster_id"], master_df["status_2021"], margins=True).to_string())
 
-    master_df.to_csv("all_clusters_master_report.csv", index=False, float_format="%.7f")
+    master_df.to_csv("data/processed/all_clusters_master_report.csv", index=False, float_format="%.7f")
 
     features = []
     for _, row in master_df.iterrows():
@@ -251,7 +251,7 @@ def main():
             "properties": props,
         })
 
-    with open("all_clusters_qgis_with_forecast.geojson", "w") as f:
+    with open("data/processed/all_clusters_qgis_with_forecast.geojson", "w") as f:
         json.dump({"type": "FeatureCollection", "name": "kujukuri_all_clusters_master", "features": features}, f, indent=2)
 
     # 4. Save 2021 Forecast Plot

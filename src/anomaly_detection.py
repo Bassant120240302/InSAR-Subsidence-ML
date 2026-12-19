@@ -21,7 +21,7 @@ from sklearn.preprocessing import RobustScaler
 warnings.filterwarnings("ignore")
 sns.set_style("whitegrid")
 
-PLOT_DIR = "output_plots"
+PLOT_DIR = "reports/figures"
 os.makedirs(PLOT_DIR, exist_ok=True)
 
 
@@ -34,8 +34,8 @@ def main():
     # ==========================================
     # 1. AUTO-DISCOVER & MERGE ALL CLUSTERS
     # ==========================================
-    feature_files = sorted(glob.glob("building_features_*.csv"))
-    ts_files = sorted(glob.glob("building_timeseries_*.csv"))
+    feature_files = sorted((glob.glob("data/raw/building_features_*.csv") or glob.glob("building_features_*.csv")))
+    ts_files = sorted((glob.glob("data/raw/building_timeseries_*.csv") or glob.glob("building_timeseries_*.csv")))
 
     feat_map = {extract_cluster_key(f): f for f in feature_files}
     ts_map = {extract_cluster_key(f): f for f in ts_files}
@@ -505,7 +505,7 @@ def main():
     final_export = results_df[export_cols].sort_values(
         ["priority_code", "final_risk_score", "min_dist_m"], ascending=[True, False, True]
     )
-    final_export.to_csv("all_clusters_final_ranked_buildings.csv", index=False, float_format="%.7f")
+    final_export.to_csv("data/processed/all_clusters_final_ranked_buildings.csv", index=False, float_format="%.7f")
 
     features = []
     for _, row in final_export.iterrows():
@@ -519,7 +519,7 @@ def main():
             "properties": props
         })
 
-    with open("all_clusters_qgis.geojson", "w") as f:
+    with open("data/processed/all_clusters_qgis.geojson", "w") as f:
         json.dump(
             {"type": "FeatureCollection", "name": "kujukuri_all_clusters_anomalies", "features": features},
             f, indent=2
@@ -534,7 +534,7 @@ def main():
             "train_score_min": float(raw_w.min()),
             "train_score_max": float(raw_w.max())
         },
-        "insar_multi_cluster_model.joblib"
+        "models/insar_multi_cluster_model.joblib"
     )
 
     print("\nPipeline complete! Saved:")
