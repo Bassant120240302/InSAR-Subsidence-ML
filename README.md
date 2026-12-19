@@ -14,13 +14,13 @@ An automated two-stage machine learning pipeline for detecting structural ground
 * **Sample-Weighted Ensemble:** Trains an inverse-group-weighted **Isolation Forest (60%) + Local Outlier Factor (40%)** ensemble (`85.2%` model consensus, `0.903` Spearman rank stability) and assigns inspection tiers (`P1 - Critical` through `P4 - Normal`).
 
 ### Stage 2: Automated Time-Series Model Tournament (`src/ts_forecasting.py`)
-* **Temporal Backtesting:** Evaluates 5 candidate forecasting models per radar scatterer on an unseen 8-month holdout window (`May–Dec 2020`), achieving a **`3.33 mm` median RMSE** across all 54 zones:
+* **Temporal Backtesting:** Evaluates 5 candidate forecasting models per radar scatterer on an unseen final 14% holdout window (`2025–2026`), achieving a **`4.78 mm` median RMSE** across all 54 zones:
   1. `1_Linear_Harmonic` (Ridge)
   2. `2_AutoKnot_Piecewise` (Ridge with data-driven inflection knot search)
   3. `3_Smooth_BSpline` (Quadratic B-Spline + Harmonics)
   4. `4_Holt_Damped_ETS` (Damped Trend Exponential Smoothing)
   5. `5_ARIMA_Momentum` (`ARIMA(1,1,1)`)
-* **Engineering Classification (`forecast_status`):** Combines anomaly tiers with 12-month projections and 95% confidence bounds to separate **Active Accelerating Hazards (`156`)** from **Historical Settlement - Stabilized (`41`)**, **Watchlist (`76`)**, and **Normal/Stable (`151`)** buildings.
+* **Engineering Classification (`forecast_status`):** Combines anomaly tiers with 12-month projections and 95% confidence bounds to separate **Active Accelerating Hazards (`3`)** from **Historical Settlement - Stabilized (`9`)**, **Watchlist (`139`)**, and **Normal/Stable (`273`)** buildings.
 
 ---
 
