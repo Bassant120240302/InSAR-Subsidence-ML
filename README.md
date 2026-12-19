@@ -30,6 +30,9 @@ An automated two-stage machine learning pipeline for detecting structural ground
 | :---: | :---: |
 | ![PCA](reports/figures/03_pca_separation.png) | ![Spatial Maps](reports/figures/04_spatial_risk_maps.png) |
 
+### 12-Month Multi-Cluster Displacement Forecasts (Top Risk Zones)
+![2021 Forecasts](reports/figures/06_multi_cluster_2021_forecasts.png)
+
 ---
 
 ## Quickstart
