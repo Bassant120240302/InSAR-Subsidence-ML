@@ -40,7 +40,7 @@ def build_harmonic_basis(t_arr, knots=()):
 
 
 def find_optimal_knot(t_sub, y_sub):
-    candidate_knots = np.linspace(t_sub.min() + 1.0, t_sub.max() - 0.8, 18)
+    candidate_knots = np.quantile(t_sub, np.linspace(0.15, 0.85, 18))
     best_knot, best_rss = float(np.median(t_sub)), np.inf
     for k in candidate_knots:
         X_k = build_harmonic_basis(t_sub, knots=(k,))
@@ -273,7 +273,7 @@ def main():
             p = plot_cache[uid]
             n_bldgs = (master_df["unique_ps_id"] == uid).sum()
 
-            ax.plot(dates, p["y_hist"], color="#34495e", marker="o", markersize=2.3, linewidth=1.1, label="Observed (2015–2020)")
+            ax.plot(dates, p["y_hist"], color="#34495e", marker="o", markersize=2.3, linewidth=1.1, label=f"Observed ({dates[0].year}–{dates[-1].year})")
             ax.plot(dates, p["y_fit"], color="#1f77b4", linewidth=2.0, label=f"Best Fit ({r['selected_model']})")
             ax.plot(future_dates, p["y_fut"], color="#d62728", linestyle="--", linewidth=2.2, label="12-Mo Forecast")
             ax.fill_between(future_dates, p["lower"], p["upper"], color="#d62728", alpha=0.18, label="95% Prediction Interval")
@@ -288,7 +288,7 @@ def main():
             ax.grid(True, linestyle=":", alpha=0.6)
             ax.legend(loc="upper right", fontsize=8, ncol=2)
 
-        plt.xlabel("Date (Historical 2015–2020 & 12-Month Forecast)", fontsize=10.5, fontweight="bold")
+        plt.xlabel("Date (Historical Observation Window & 12-Month Forecast)", fontsize=10.5, fontweight="bold")
         plt.tight_layout()
         plt.savefig(f"{PLOT_DIR}/06_multi_cluster_2021_forecasts.png", dpi=180)
         plt.close()
