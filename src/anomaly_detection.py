@@ -315,7 +315,7 @@ def main():
     ).round(3)
 
     def assign_priority(row):
-        direct_hit = (row["join_type"] == "buffer") and (row["min_dist_m"] <= 15.0)
+        direct_hit = (row["join_type"] == "buffer") and (row["min_dist_m"] <= 20.0)
         subsiding = (row["trend_vel_mm_yr"] <= -5.0) or (row["vel_last_120d_mm_yr"] <= -8.0)
         severe_physical = (row["trend_vel_mm_yr"] <= -9.0) or (row["vel_last_120d_mm_yr"] <= -10.0)
         high_risk_model = (row["final_risk_score"] >= 0.35) or severe_physical

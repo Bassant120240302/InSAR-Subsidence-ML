@@ -51,7 +51,7 @@ python src/run_pipeline.py
 *(Or run individual stages separately via `python src/anomaly_detection.py` and `python src/ts_forecasting.py`.)*
 
 ## Latest Automated Results (424 Buildings)
-- **Anomaly Tiers:** 0 P1-Critical, 9 P2-High, 116 P3-Watchlist, 299 P4-Normal
+- **Anomaly Tiers:** 0 P1-Critical, 12 P2-High, 113 P3-Watchlist, 299 P4-Normal
 - **Forecast Status:** 0 Active Hazards, 9 Stabilized
 
 ## Automated Monthly Updates

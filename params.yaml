@@ -13,7 +13,7 @@ anomaly_detection:
   cusum_base_frac: 0.40
   cusum_k_sig: 0.50
   cusum_h_sig: 4.50
-  direct_hit_max_dist_m: 15.0
+  direct_hit_max_dist_m: 20.0
   subsidence_vel_cutoff: -5.0
   severe_vel_cutoff: -9.0
 
