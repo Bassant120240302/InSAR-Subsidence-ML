@@ -2,7 +2,7 @@
 
 An automated two-stage machine learning pipeline for detecting structural ground subsidence anomalies and forecasting 12-month displacement trajectories across coastal buildings in Kujukuri, Chiba (`cluster7`, `cluster12`, and `cluster14` — **424 buildings**, **54 unique radar scatterers**).
 
-> **Data Attribution:** Raw Sentinel-1 InSAR time-series extraction, spatial building footprint matching, and feature engineering were generated via the upstream **[geoSentry](https://github.com)** preprocessing pipeline. This repository implements the downstream **Unsupervised Anomaly Detection**, **Time-Series Model Selection**, and **Engineering Risk Classification** system.
+> **Data Attribution:** Raw Sentinel-1 InSAR time-series extraction, spatial building footprint matching, and feature engineering were generated via the upstream **[geoSentry](https://github.com/MaramZamel123/geoSentry)** preprocessing pipeline. This repository implements the downstream **Unsupervised Anomaly Detection**, **Time-Series Model Selection**, and **Engineering Risk Classification** system.
 
 ---
 
