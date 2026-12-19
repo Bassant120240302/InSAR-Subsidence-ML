@@ -148,8 +148,8 @@ def main():
             "detected_knot_yr": auto_knot,
             "backtest_mae_mm": round(best_mae, 2),
             "backtest_rmse_mm": round(best_rmse, 2),
-            "end_2020_residual_mm": round(float(y_test[-1] - best_pred[-1]), 2),
-            "late_2020_breach_95ci": breached_95,
+            "latest_holdout_residual_mm": round(float(y_test[-1] - best_pred[-1]), 2),
+            "recent_breach_95ci": breached_95,
         })
 
     bt_df = pd.DataFrame(selection_rows)
@@ -200,7 +200,7 @@ def main():
             "unique_ps_id": uid,
             "forecast_6m_delta_mm": round(float(y_fut[14] - y[-1]), 2),
             "forecast_12m_delta_mm": round(float(y_fut[-1] - y[-1]), 2),
-            "projected_end2021_net_mm": round(float(y_fut[-1] - y[0]), 2),
+            "projected_12m_net_mm": round(float(y_fut[-1] - y[0]), 2),
             "forecast_95ci_lower_mm": round(float(y_fut_lower[-1] - y[0]), 2),
         })
 
@@ -211,8 +211,8 @@ def main():
     master_df = ranked_df.merge(
         forecast_summary[[
             "unique_ps_id", "selected_model", "detected_knot_yr", "backtest_rmse_mm",
-            "forecast_6m_delta_mm", "forecast_12m_delta_mm", "projected_end2021_net_mm",
-            "end_2020_residual_mm", "late_2020_breach_95ci",
+            "forecast_6m_delta_mm", "forecast_12m_delta_mm", "projected_12m_net_mm",
+            "latest_holdout_residual_mm", "recent_breach_95ci",
         ]],
         on="unique_ps_id", how="left",
     )
@@ -220,7 +220,7 @@ def main():
     def classify_2021_status(row):
         is_high_tier = str(row["priority_tier"]).startswith(("P1", "P2"))
         is_active_drop = (
-            bool(row["late_2020_breach_95ci"])
+            bool(row["recent_breach_95ci"])
             or (row["forecast_12m_delta_mm"] <= -5.0)
             or (row["trend_vel_mm_yr"] <= -8.0)
         )
@@ -232,10 +232,10 @@ def main():
             return "Watchlist (Moderate / Emerging Drift)"
         return "Normal / Stable"
 
-    master_df["status_2021"] = master_df.apply(classify_2021_status, axis=1)
+    master_df["forecast_status"] = master_df.apply(classify_2021_status, axis=1)
 
     print("\n--- 2021 ENGINEERING STATUS BREAKDOWN BY CLUSTER ---")
-    print(pd.crosstab(master_df["cluster_id"], master_df["status_2021"], margins=True).to_string())
+    print(pd.crosstab(master_df["cluster_id"], master_df["forecast_status"], margins=True).to_string())
 
     master_df.to_csv("data/processed/all_clusters_master_report.csv", index=False, float_format="%.7f")
 
@@ -281,7 +281,7 @@ def main():
 
             ax.set_title(
                 f"{uid} ({n_bldgs} bldgs) | Winner: {r['selected_model']} | RMSE: {r['backtest_rmse_mm']} mm | "
-                f"12m: {r['forecast_12m_delta_mm']} mm | {r['status_2021']}",
+                f"12m: {r['forecast_12m_delta_mm']} mm | {r['forecast_status']}",
                 fontsize=9.3, fontweight="bold",
             )
             ax.set_ylabel("Disp (mm)")

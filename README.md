@@ -22,7 +22,7 @@ An automated two-stage machine learning pipeline for detecting structural ground
   3. `3_Smooth_BSpline` (Quadratic B-Spline + Harmonics)
   4. `4_Holt_Damped_ETS` (Damped Trend Exponential Smoothing)
   5. `5_ARIMA_Momentum` (`ARIMA(1,1,1)`)
-* **Engineering Classification (`status_2021`):** Combines anomaly tiers with 12-month projections and 95% confidence bounds to separate **Active Accelerating Hazards (`156`)** from **Historical Settlement - Stabilized (`41`)**, **Watchlist (`76`)**, and **Normal/Stable (`151`)** buildings.
+* **Engineering Classification (`forecast_status`):** Combines anomaly tiers with 12-month projections and 95% confidence bounds to separate **Active Accelerating Hazards (`156`)** from **Historical Settlement - Stabilized (`41`)**, **Watchlist (`76`)**, and **Normal/Stable (`151`)** buildings.
 
 ---
 
