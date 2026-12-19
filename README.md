@@ -33,8 +33,16 @@ An automated two-stage machine learning pipeline for detecting structural ground
 ---
 
 ## Quickstart
+
+### 1. Install Dependencies
 ```bash
 pip install -r requirements.txt
-python src/anomaly_detection.py
-python src/ts_forecasting.py
 ```
+
+### 2. Run the Full Pipeline (1-Click Execution)
+Execute both Stage 1 (Anomaly Detection) and Stage 2 (Time-Series Forecasting) sequentially:
+```bash
+python src/run_pipeline.py
+```
+
+*(Or run individual stages separately via `python src/anomaly_detection.py` and `python src/ts_forecasting.py`.)*
