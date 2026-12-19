@@ -46,13 +46,68 @@ jobs:
         run: |
           python src/run_pipeline.py
 
-      - name: Commit and push updated data, models, and figures
+      - name: Auto-refresh README.md metrics from latest output
+        run: |
+          python -c '
+          import re
+          import pandas as pd
+          from pathlib import Path
+
+          df = pd.read_csv("data/processed/all_clusters_master_report.csv")
+          n_bldgs = len(df)
+          n_zones = int(df["unique_ps_id"].nunique())
+          med_rmse = float(df.drop_duplicates("unique_ps_id")["backtest_rmse_mm"].median())
+
+          p1 = int((df["priority_code"] == 1).sum())
+          p2 = int((df["priority_code"] == 2).sum())
+          p3 = int((df["priority_code"] == 3).sum())
+          p4 = int((df["priority_code"] == 4).sum())
+
+          act = int((df["forecast_status"].str.startswith("Active")).sum())
+          stab = int((df["forecast_status"].str.startswith("Historical")).sum())
+          watch = int((df["forecast_status"].str.startswith("Watchlist")).sum())
+          norm = int((df["forecast_status"].str.startswith("Normal")).sum())
+
+          p = Path("README.md")
+          txt = p.read_text(encoding="utf-8")
+
+          txt = re.sub(
+              r"achieving a \*\*`[\d.]+ mm` median RMSE\*\* across all \d+ zones:",
+              f"achieving a **`{med_rmse:.2f} mm` median RMSE** across all {n_zones} zones:",
+              txt
+          )
+          txt = re.sub(
+              r"separate \*\*Active Accelerating Hazards \(`\d+`\)\*\* from \*\*Historical Settlement - Stabilized \(`\d+`\)\*\*, \*\*Watchlist \(`\d+`\)\*\*, and \*\*Normal/Stable \(`\d+`\)\*\* buildings\.",
+              f"separate **Active Accelerating Hazards (`{act}`)** from **Historical Settlement - Stabilized (`{stab}`)**, **Watchlist (`{watch}`)**, and **Normal/Stable (`{norm}`)** buildings.",
+              txt
+          )
+          txt = re.sub(
+              r"## Latest Automated Results \(\d+ Buildings",
+              f"## Latest Automated Results ({n_bldgs} Buildings",
+              txt
+          )
+          txt = re.sub(
+              r"\*\*Anomaly Tiers:\*\* .*",
+              f"**Anomaly Tiers:** {p1} P1-Critical, {p2} P2-High, {p3} P3-Watchlist, {p4} P4-Normal",
+              txt
+          )
+          txt = re.sub(
+              r"\*\*Forecast Status \(`forecast_status`\):\*\* .*",
+              f"**Forecast Status (`forecast_status`):** {act} Active Accelerating Hazards, {stab} Historical Settlement - Stabilized, {watch} Watchlist, {norm} Normal/Stable",
+              txt
+          )
+
+          p.write_text(txt, encoding="utf-8")
+          print("README.md metrics synced!")
+          '
+
+      - name: Commit and push updated data, models, figures, and README
         run: |
           git config user.name "insar-ml-bot"
           git config user.email "insar-ml-bot@https://github.com"
-          git add data/raw/ data/processed/ models/ reports/figures/
+          git add data/raw/ data/processed/ models/ reports/figures/ README.md
           if ! git diff --cached --quiet; then
-            git commit -m "chore(auto): monthly geoSentry CSV sync and ML pipeline update"
+            git commit -m "chore(auto): monthly geoSentry CSV sync, ML pipeline update, and README metrics refresh"
             git push
           else
             echo "No new CSV updates detected this month."
