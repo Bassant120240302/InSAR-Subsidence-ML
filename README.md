@@ -55,3 +55,6 @@ python src/run_pipeline.py
 ## Latest Automated Results (424 Buildings)
 - **Anomaly Tiers:** 0 P1-Critical, 9 P2-High, 116 P3-Watchlist, 299 P4-Normal
 - **Forecast Status:** 0 Active Hazards, 9 Stabilized
+
+## Automated Monthly Updates
+This repository runs an automated GitHub Actions pipeline on the **1st of every month at 06:00 UTC** (`auto_sync_and_run.yml`) to fetch the latest InSAR cluster CSVs from `MaramZamel123/geoSentry`, re-run anomaly detection and 12-month forecasting, and update all reports, models, and figures automatically.
