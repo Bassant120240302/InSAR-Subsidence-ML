@@ -1,5 +1,3 @@
-![Monthly Sync](https://https://github.comBassant120240302/InSAR-Subsidence-ML/actions/workflows/auto_sync_and_run.yml/badge.svg) ![Pipeline CI](https://https://github.comBassant120240302/InSAR-Subsidence-ML/actions/workflows/ci.yml/badge.svg)
-
 # Multi-Cluster InSAR Building Subsidence Anomaly Detection & Forecasting
 
 An automated two-stage machine learning pipeline for detecting structural ground subsidence anomalies and forecasting 12-month displacement trajectories across coastal buildings in Kujukuri, Chiba (`cluster7`, `cluster12`, and `cluster14` — **424 buildings**, **54 unique radar scatterers**).
