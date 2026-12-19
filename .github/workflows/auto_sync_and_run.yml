@@ -1,0 +1,55 @@
+name: Monthly GeoSentry Sync & ML Pipeline
+
+on:
+  schedule:
+    - cron: "0 6 1 * *"   # Runs automatically on the 1st of every month at 06:00 UTC
+  workflow_dispatch:        # Allows 1-click manual runs anytime in GitHub Actions
+  repository_dispatch:
+    types: [geosentry-updated]
+
+permissions:
+  contents: write
+
+jobs:
+  sync-and-run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout InSAR-Subsidence-ML
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Fetch latest CSVs from nested folders in MaramZamel123/geoSentry
+        run: |
+          BASE="https:/"
+          REPO="/https://github.com"
+          git clone --depth 1 "${BASE}${REPO}" temp_geosentry
+          mkdir -p data/raw
+          find temp_geosentry/data/processed -type f -name "building_features_*.csv" -exec cp {} data/raw/ \;
+          find temp_geosentry/data/processed -type f -name "building_timeseries_*.csv" -exec cp {} data/raw/ \;
+          rm -rf temp_geosentry
+          ls -lh data/raw/
+
+      - name: Run Automated Anomaly Detection & Forecasting Pipeline
+        run: |
+          python src/run_pipeline.py
+
+      - name: Commit and push updated data, models, and figures
+        run: |
+          git config user.name "insar-ml-bot"
+          git config user.email "insar-ml-bot@https://github.com"
+          git add data/raw/ data/processed/ models/ reports/figures/
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(auto): monthly geoSentry CSV sync and ML pipeline update"
+            git push
+          else
+            echo "No new CSV updates detected this month."
+          fi
