@@ -24,6 +24,15 @@ An automated two-stage machine learning pipeline for detecting structural ground
 
 ---
 
+## Handling the Satellite Data Gap (2021–2025)
+* **Cause of the Gap:** Between **December 2021 and mid-2025**, Sentinel-1 acquisitions contain a multi-year outage gap caused by the **Sentinel-1B power anomaly and mission retirement** prior to **Sentinel-1C** resuming regular 12-day observations.
+* **How the Pipeline Handles It:**
+  1. **Automatic Gap Detection:** `src/ts_forecasting.py` automatically detects any acquisition gap exceeding **180 days** (`day_diffs > 180`) rather than forcing step-based models (`ARIMA` / `ExponentialSmoothing`) across empty years.
+  2. **Era-Aware Regime Splitting:** The **2015–2021 (Pre-Gap)** era is preserved for long-term cumulative displacement context (`projected_12m_net_mm`), while all 5 forecasting models train strictly on the continuous **2025–2026 (Sentinel-1C)** active era so predictions reflect current ground behavior on uniform 12-day intervals.
+  3. **Transparent Visualization:** Forecast charts shade the Sentinel-1B outage window without drawing artificial connecting lines across unmeasured years.
+
+---
+
 ## Key Visual Results
 
 | PCA Feature Space Separation | Multi-Cluster Spatial Risk Maps |
