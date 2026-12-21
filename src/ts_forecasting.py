@@ -5,7 +5,7 @@ import re
 import warnings
 
 import matplotlib
-matplotlib.use("Agg")  # Save plots cleanly without blocking terminal
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -19,6 +19,7 @@ warnings.filterwarnings("ignore")
 
 PLOT_DIR = "reports/figures"
 os.makedirs(PLOT_DIR, exist_ok=True)
+
 
 
 def extract_cluster_key(filepath):
@@ -40,7 +41,9 @@ def build_harmonic_basis(t_arr, knots=()):
 
 
 def find_optimal_knot(t_sub, y_sub):
-    candidate_knots = np.quantile(t_sub, np.linspace(0.15, 0.85, 18))
+    if len(t_sub) < 12:
+        return round(float(np.median(t_sub)), 2)
+    candidate_knots = np.quantile(t_sub, np.linspace(0.20, 0.80, 12))
     best_knot, best_rss = float(np.median(t_sub)), np.inf
     for k in candidate_knots:
         X_k = build_harmonic_basis(t_sub, knots=(k,))
@@ -53,15 +56,20 @@ def find_optimal_knot(t_sub, y_sub):
 
 
 def main():
-    # 1. Load anomaly rankings & auto-discover all cluster time series
-    ranked_path = "data/processed/all_clusters_final_ranked_buildings.csv" if os.path.exists("data/processed/all_clusters_final_ranked_buildings.csv") else "all_clusters_final_ranked_buildings.csv"
+    ranked_path = (
+        "data/processed/all_clusters_final_ranked_buildings.csv"
+        if os.path.exists("data/processed/all_clusters_final_ranked_buildings.csv")
+        else "all_clusters_final_ranked_buildings.csv"
+    )
     if not os.path.exists(ranked_path):
-        raise FileNotFoundError(f"'{ranked_path}' not found. Run multi_cluster_anomely.py first.")
+        raise FileNotFoundError(f"'{ranked_path}' not found. Run src/anomaly_detection.py first.")
 
     ranked_df = pd.read_csv(ranked_path)
-    ts_files = sorted((glob.glob("data/raw/building_timeseries_*.csv") or glob.glob("building_timeseries_*.csv")))
+    ts_files = sorted(
+        glob.glob("data/raw/building_timeseries_*.csv") or glob.glob("building_timeseries_*.csv")
+    )
     if not ts_files:
-        raise FileNotFoundError("No building_timeseries_*.csv files found in current directory.")
+        raise FileNotFoundError("No building_timeseries_*.csv files found.")
 
     ts_list = []
     for fpath in ts_files:
@@ -76,21 +84,38 @@ def main():
     raw_date_cols = [c for c in ts_df.columns if c.startswith("d_")]
     date_cols = sorted([c for c in raw_date_cols if not ts_df[c].isna().any()])
     dates = pd.to_datetime([c.replace("d_", "") for c in date_cols], format="%Y%m%d")
-    t_years = (dates - dates[0]).days.values / 365.25
 
+    # Auto-detect large satellite outage gaps (> 180 days, e.g. Sentinel-1B failure 2021-2025)
+    day_diffs = np.diff(dates).astype("timedelta64[D]").astype(int)
+    large_gaps = np.where(day_diffs > 180)[0]
+    post_gap_start_idx = int(large_gaps[-1] + 1) if len(large_gaps) > 0 else 0
+
+    if (len(date_cols) - post_gap_start_idx) >= 18:
+        model_date_cols = date_cols[post_gap_start_idx:]
+        model_dates = dates[post_gap_start_idx:]
+        era_note = f"Post-Gap Active Era ({model_dates[0].date()} to {model_dates[-1].date()}, {len(model_dates)} passes)"
+    else:
+        model_date_cols = date_cols
+        model_dates = dates
+        post_gap_start_idx = 0
+        era_note = f"Full Timeline ({model_dates[0].date()} to {model_dates[-1].date()})"
+
+    t_model = (model_dates - model_dates[0]).days.values / 365.25
     ps_ts = ts_df.groupby(["unique_ps_id", "cluster_id", "ps_ids"], as_index=False)[date_cols].first()
-    print(f"Loaded {len(ts_files)} clusters | {len(ps_ts)} unique radar curves | {len(date_cols)} clean dates")
 
-    # 2. Temporal Backtest & 5-Model Selection
-    spline_tf = SplineTransformer(n_knots=4, degree=2, knots="uniform", extrapolation="linear", include_bias=False)
-    split_idx = int(len(date_cols) * 0.86)
-    t_train, t_test = t_years[:split_idx], t_years[split_idx:]
+    print(f"Loaded {len(ts_files)} clusters | {len(ps_ts)} unique radar curves")
+    print(f"Detected {len(large_gaps)} mission outage gap(s) > 180d -> Modeling on {era_note}")
+
+    # 2. Temporal Backtest & 5-Model Selection on Continuous Era
+    spline_tf = SplineTransformer(n_knots=3, degree=2, knots="uniform", extrapolation="linear", include_bias=False)
+    split_idx = int(len(model_date_cols) * 0.80)
+    t_train, t_test = t_model[:split_idx], t_model[split_idx:]
     n_test = len(t_test)
 
     selection_rows = []
     for _, row in ps_ts.iterrows():
         uid = row["unique_ps_id"]
-        y = row[date_cols].values.astype(float)
+        y = row[model_date_cols].values.astype(float)
         y_train, y_test = y[:split_idx], y[split_idx:]
 
         auto_knot = find_optimal_knot(t_train, y_train)
@@ -165,9 +190,18 @@ def main():
     forecast_rows = []
     plot_cache = {}
 
+        # 3. Full-Era Refit & 12-Month Future Forecast
+    future_dates = pd.date_range(start=model_dates[-1] + pd.Timedelta(days=12), periods=30, freq="12D")
+    t_future = (future_dates - model_dates[0]).days.values / 365.25
+    n_fut = len(future_dates)
+
+    forecast_rows = []
+    plot_cache = {}
+
     for _, row in ps_ts.iterrows():
         uid = row["unique_ps_id"]
-        y = row[date_cols].values.astype(float)
+        y_full_hist = row[date_cols].values.astype(float)
+        y = row[model_date_cols].values.astype(float)
         m_name = bt_df[bt_df["unique_ps_id"] == uid].iloc[0]["selected_model"]
 
         if m_name == "4_Holt_Damped_ETS":
@@ -179,14 +213,14 @@ def main():
             y_fit = np.asarray(ari_full.fittedvalues)
             y_fut = np.asarray(ari_full.forecast(steps=n_fut))
         elif m_name == "3_Smooth_BSpline":
-            sp_all = np.hstack([spline_tf.fit_transform(t_years.reshape(-1, 1)), build_harmonic_basis(t_years, ())[:, 1:]])
+            sp_all = np.hstack([spline_tf.fit_transform(t_model.reshape(-1, 1)), build_harmonic_basis(t_model, ())[:, 1:]])
             sp_fut = np.hstack([spline_tf.transform(t_future.reshape(-1, 1)), build_harmonic_basis(t_future, ())[:, 1:]])
             reg_sp = Ridge(alpha=2.0).fit(sp_all, y)
             y_fit = reg_sp.predict(sp_all)
             y_fut = reg_sp.predict(sp_fut)
         else:
-            knots_full = (find_optimal_knot(t_years, y),) if m_name == "2_AutoKnot_Piecewise" else ()
-            X_full = build_harmonic_basis(t_years, knots=knots_full)
+            knots_full = (find_optimal_knot(t_model, y),) if m_name == "2_AutoKnot_Piecewise" else ()
+            X_full = build_harmonic_basis(t_model, knots=knots_full)
             X_fut = build_harmonic_basis(t_future, knots=knots_full)
             reg = Ridge(alpha=1.0).fit(X_full, y)
             y_fit = reg.predict(X_full)
@@ -200,11 +234,18 @@ def main():
             "unique_ps_id": uid,
             "forecast_6m_delta_mm": round(float(y_fut[14] - y[-1]), 2),
             "forecast_12m_delta_mm": round(float(y_fut[-1] - y[-1]), 2),
-            "projected_12m_net_mm": round(float(y_fut[-1] - y[0]), 2),
-            "forecast_95ci_lower_mm": round(float(y_fut_lower[-1] - y[0]), 2),
+            "projected_12m_net_mm": round(float(y_fut[-1] - y_full_hist[0]), 2),
+            "forecast_95ci_lower_mm": round(float(y_fut_lower[-1] - y_full_hist[0]), 2),
         })
 
-        plot_cache[uid] = {"y_hist": y, "y_fit": y_fit, "y_fut": y_fut, "lower": y_fut_lower, "upper": y_fut_upper}
+        plot_cache[uid] = {
+            "y_pre": y_full_hist[:post_gap_start_idx],
+            "y_post": y,
+            "y_fit": y_fit,
+            "y_fut": y_fut,
+            "lower": y_fut_lower,
+            "upper": y_fut_upper,
+        }
 
     forecast_summary = bt_df.merge(pd.DataFrame(forecast_rows), on="unique_ps_id")
 
@@ -217,7 +258,7 @@ def main():
         on="unique_ps_id", how="left",
     )
 
-    def classify_2021_status(row):
+    def classify_forecast_status(row):
         is_high_tier = str(row["priority_tier"]).startswith(("P1", "P2"))
         is_active_drop = (
             bool(row["recent_breach_95ci"])
@@ -232,9 +273,9 @@ def main():
             return "Watchlist (Moderate / Emerging Drift)"
         return "Normal / Stable"
 
-    master_df["forecast_status"] = master_df.apply(classify_2021_status, axis=1)
+    master_df["forecast_status"] = master_df.apply(classify_forecast_status, axis=1)
 
-    print("\n--- 2021 ENGINEERING STATUS BREAKDOWN BY CLUSTER ---")
+    print("\n--- ENGINEERING FORECAST STATUS BREAKDOWN BY CLUSTER ---")
     print(pd.crosstab(master_df["cluster_id"], master_df["forecast_status"], margins=True).to_string())
 
     master_df.to_csv("data/processed/all_clusters_master_report.csv", index=False, float_format="%.7f")
@@ -254,7 +295,7 @@ def main():
     with open("data/processed/all_clusters_qgis_with_forecast.geojson", "w") as f:
         json.dump({"type": "FeatureCollection", "name": "kujukuri_all_clusters_master", "features": features}, f, indent=2)
 
-    # 4. Save 2021 Forecast Plot
+    # 4. Save Gap-Aware Forecast Plot (No Fake Line Drawn Across Outage)
     top_ps = (
         master_df[master_df["priority_tier"].str.startswith(("P1", "P2"))]
         .drop_duplicates(subset=["unique_ps_id"])
@@ -268,16 +309,28 @@ def main():
         fig, axes = plt.subplots(len(top_ps), 1, figsize=(13, 3.1 * len(top_ps)), sharex=True)
         if len(top_ps) == 1:
             axes = [axes]
+        pre_dates = dates[:post_gap_start_idx]
+
         for ax, (_, r) in zip(axes, top_ps.iterrows()):
             uid = r["unique_ps_id"]
             p = plot_cache[uid]
             n_bldgs = (master_df["unique_ps_id"] == uid).sum()
 
-            ax.plot(dates, p["y_hist"], color="#34495e", marker="o", markersize=2.3, linewidth=1.1, label=f"Observed ({dates[0].year}–{dates[-1].year})")
-            ax.plot(dates, p["y_fit"], color="#1f77b4", linewidth=2.0, label=f"Best Fit ({r['selected_model']})")
+            if len(pre_dates) > 0:
+                ax.plot(
+                    pre_dates, p["y_pre"], color="#95a5a6", marker="o", markersize=2.0,
+                    linewidth=1.0, alpha=0.7, label=f"Pre-Gap Era ({pre_dates[0].year}–{pre_dates[-1].year})"
+                )
+                ax.axvspan(pre_dates[-1], model_dates[0], color="#ecf0f1", alpha=0.8, label="Sentinel-1B Outage Gap")
+
+            ax.plot(
+                model_dates, p["y_post"], color="#2c3e50", marker="o", markersize=2.5,
+                linewidth=1.2, label=f"Active Era ({model_dates[0].year}–{model_dates[-1].year})"
+            )
+            ax.plot(model_dates, p["y_fit"], color="#1f77b4", linewidth=2.1, label=f"Best Fit ({r['selected_model']})")
             ax.plot(future_dates, p["y_fut"], color="#d62728", linestyle="--", linewidth=2.2, label="12-Mo Forecast")
             ax.fill_between(future_dates, p["lower"], p["upper"], color="#d62728", alpha=0.18, label="95% Prediction Interval")
-            ax.axvline(dates[-1], color="black", linestyle=":", linewidth=1.3)
+            ax.axvline(model_dates[-1], color="black", linestyle=":", linewidth=1.3)
 
             ax.set_title(
                 f"{uid} ({n_bldgs} bldgs) | Winner: {r['selected_model']} | RMSE: {r['backtest_rmse_mm']} mm | "
@@ -286,16 +339,16 @@ def main():
             )
             ax.set_ylabel("Disp (mm)")
             ax.grid(True, linestyle=":", alpha=0.6)
-            ax.legend(loc="upper right", fontsize=8, ncol=2)
+            ax.legend(loc="upper right", fontsize=7.8, ncol=3)
 
-        plt.xlabel("Date (Historical Observation Window & 12-Month Forecast)", fontsize=10.5, fontweight="bold")
+        plt.xlabel("Date (Pre-Gap Context, Active Sentinel-1C Era & 12-Month Forecast)", fontsize=10.5, fontweight="bold")
         plt.tight_layout()
         plt.savefig(f"{PLOT_DIR}/06_multi_cluster_2021_forecasts.png", dpi=180)
         plt.close()
 
-    print("\nForecasting pipeline complete! Saved:")
-    print("  - all_clusters_master_report.csv")
-    print("  - all_clusters_qgis_with_forecast.geojson")
+    print("\nGap-aware forecasting pipeline complete! Saved:")
+    print("  - data/processed/all_clusters_master_report.csv")
+    print("  - data/processed/all_clusters_qgis_with_forecast.geojson")
     print(f"  - ./{PLOT_DIR}/06_multi_cluster_2021_forecasts.png")
 
 
