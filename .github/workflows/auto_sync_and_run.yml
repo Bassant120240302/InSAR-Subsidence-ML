@@ -112,3 +112,15 @@ jobs:
           else
             echo "No new CSV updates detected this month."
           fi
+
+      - name: Trigger GeoSentry web app data sync
+        if: success()
+        env:
+          DISPATCH_TOKEN: ${{ secrets.DISPATCH_TOKEN }}
+        run: |
+          curl -fsSL -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${DISPATCH_TOKEN}" \
+            https://api.github.com/repos/youhassan/geosentry-app/dispatches \
+            -d '{"event_type":"upstream-data-updated"}'
+
