@@ -65,3 +65,14 @@ python src/run_pipeline.py
 
 ## Automated Monthly Updates
 This repository runs an automated GitHub Actions pipeline on the **1st of every month at 06:00 UTC** (`auto_sync_and_run.yml`) to fetch the latest InSAR cluster CSVs from `MaramZamel123/geoSentry`, re-run anomaly detection and 12-month forecasting, and update all reports, models, and figures automatically.
+
+## 🌐 Live Interactive Web Application
+Explore the building-level subsidence risk rankings, priority maps (`P1`–`P4`), and 12-month displacement forecasts interactively in your browser:
+
+👉 **[Launch the InSAR Building Subsidence Explorer](https://geosentry-app.vercel.app/)**
+
+### What You Can Do in the App
+* **Interactive Spatial Risk Map:** Filter all **424 buildings** across `Cluster 7`, `Cluster 12`, and `Cluster 14` by priority tier (`P1 Critical` to `P4 Normal`) and operational status.
+* **Building-Level Time-Series & Forecast Viewer:** Inspect historical Sentinel-1 displacement curves (`2015–2026`), detected CUSUM change points, winning forecast models, and 12-month `95%` prediction intervals for any selected structure.
+* **Instant Report Export:** Filter and download building-level risk summaries directly for engineering inspection.
+
